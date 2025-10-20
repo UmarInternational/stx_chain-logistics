@@ -1,0 +1,243 @@
+# ChainTrace Logistics Tracking
+
+A blockchain-based supply chain tracking system built on the Stacks blockchain using Clarity smart contracts. ChainTrace enables transparent, immutable tracking of items throughout their logistics journey from production to delivery.
+
+## Overview
+
+ChainTrace provides a decentralized solution for supply chain management, allowing stakeholders to track items through various stages of the logistics process. Each item's journey is permanently recorded on the blockchain, ensuring transparency and accountability.
+
+## Features
+
+- **Item Registration**: Register new items in the logistics chain with initial location tracking
+- **Status Tracking**: Monitor items through five distinct lifecycle stages
+- **Location Updates**: Record real-time position changes as items move through the supply chain
+- **Holder Management**: Track custody transfers between different parties
+- **Historical Records**: Maintain complete holder history for audit trails
+- **Input Validation**: Comprehensive validation to ensure data integrity
+
+## Item Lifecycle Stages
+
+Items progress through the following statuses:
+
+0. **Initiated** - Item registered in the system
+1. **Manufacturing** - Item in production phase
+2. **Shipping** - Item in transit
+3. **Arrived** - Item reached destination
+4. **Finalized** - Item delivery completed
+
+## Smart Contract Functions
+
+### Public Functions
+
+#### `register-item`
+Creates a new item in the logistics tracking system.
+
+```clarity
+(register-item 
+  (item-id uint) 
+  (starting-position (string-utf8 100))
+  (current-time uint)
+)
+```
+
+**Parameters:**
+- `item-id`: Unique identifier for the item (must be sequential)
+- `starting-position`: Initial location (1-100 characters)
+- `current-time`: Unix timestamp of registration
+
+**Returns:** `(ok true)` on success
+
+---
+
+#### `update-item-tracking`
+Updates an item's status and location.
+
+```clarity
+(update-item-tracking 
+  (item-id uint) 
+  (next-status uint)
+  (next-position (string-utf8 100))
+  (current-time uint)
+)
+```
+
+**Parameters:**
+- `item-id`: Item identifier
+- `next-status`: New status (must be current status or +1)
+- `next-position`: New location (1-100 characters)
+- `current-time`: Unix timestamp of update
+
+**Returns:** `(ok true)` on success
+
+---
+
+#### `transfer-item`
+Transfers custody of an item to a new holder.
+
+```clarity
+(transfer-item 
+  (item-id uint) 
+  (next-holder principal)
+  (current-time uint)
+)
+```
+
+**Parameters:**
+- `item-id`: Item identifier
+- `next-holder`: Principal address of new holder
+- `current-time`: Unix timestamp of transfer
+
+**Returns:** `(ok true)` on success
+
+**Note:** Only the current holder can initiate transfers.
+
+---
+
+### Read-Only Functions
+
+#### `get-item-details`
+Retrieves complete information about an item.
+
+```clarity
+(get-item-details (item-id uint))
+```
+
+**Returns:** Item details including holder, status, position, producer, and timestamps.
+
+---
+
+#### `get-total-items`
+Gets the total number of registered items.
+
+```clarity
+(get-total-items)
+```
+
+**Returns:** Total item count as uint.
+
+## Error Codes
+
+| Code | Error | Description |
+|------|-------|-------------|
+| u100 | `ERR-UNAUTHORIZED-ACCESS` | Caller lacks permission for this action |
+| u101 | `ERR-INVALID-STATUS-CHANGE` | Status transition not allowed |
+| u102 | `ERR-ITEM-NOT-FOUND` | Item ID does not exist |
+| u103 | `ERR-INVALID-PARAMETER` | Invalid function parameter |
+| u104 | `ERR-LOCATION-EXCEEDS-LIMIT` | Location string too long or empty |
+| u105 | `ERR-INVALID-TIME` | Timestamp out of valid range |
+| u106 | `ERR-INVALID-ITEM-ID` | Item ID is not sequential |
+
+## Usage Example
+
+```clarity
+;; Register a new item
+(contract-call? .chaintrace-logistics register-item 
+  u0 
+  u"Factory A, Shanghai, China" 
+  u1697500800
+)
+
+;; Update item status to manufacturing
+(contract-call? .chaintrace-logistics update-item-tracking 
+  u0 
+  u1 
+  u"Production Line 5, Factory A" 
+  u1697587200
+)
+
+;; Transfer to shipping company
+(contract-call? .chaintrace-logistics transfer-item 
+  u0 
+  'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7 
+  u1697673600
+)
+
+;; Get item details
+(contract-call? .chaintrace-logistics get-item-details u0)
+```
+
+## Data Structures
+
+### Item Record
+```clarity
+{
+  holder: principal,           ;; Current custody holder
+  current-status: uint,        ;; Current lifecycle stage
+  current-position: string,    ;; Current location
+  producer: principal,         ;; Original producer
+  initiated-at: uint,          ;; Creation timestamp
+  modified-at: uint           ;; Last update timestamp
+}
+```
+
+## Validation Rules
+
+- Item IDs must be sequential (next ID = total items)
+- Location strings must be 1-100 characters
+- Timestamps must be positive and before year 2100
+- Status can only increment by 1 or remain the same
+- Only current holders can transfer items
+- Items cannot be registered twice with the same ID
+
+## Development
+
+### Prerequisites
+- [Clarinet](https://github.com/hirosystems/clarinet) for Clarity development
+- Stacks blockchain testnet/mainnet access
+
+### Testing
+```bash
+clarinet test
+```
+
+### Deployment
+```bash
+clarinet deploy
+```
+
+## Security Considerations
+
+- All state changes are validated before execution
+- Only authorized holders can transfer items
+- Status transitions follow strict progression rules
+- Input validation prevents malformed data
+- Historical records are immutable
+
+## Use Cases
+
+- **Manufacturing**: Track products from raw materials to finished goods
+- **Pharmaceuticals**: Ensure drug authenticity and prevent counterfeiting
+- **Food Safety**: Monitor cold chain compliance and freshness
+- **Luxury Goods**: Verify authenticity and ownership history
+- **E-commerce**: Provide customers with real-time tracking
+
+## Contributing
+
+Contributions are welcome! Please follow these guidelines:
+
+1. Fork the repository
+2. Create a feature branch
+3. Write tests for new functionality
+4. Ensure all tests pass
+5. Submit a pull request
+
+## License
+
+This project is available under the MIT License.
+
+## Support
+
+For questions or issues, please open an issue on the project repository.
+
+## Roadmap
+
+- [ ] Multi-signature holder transfers
+- [ ] Automated status updates via oracles
+- [ ] Integration with IoT sensors
+- [ ] Advanced querying capabilities
+- [ ] Mobile SDK for tracking apps
+- [ ] Analytics dashboard
+
+---
+
+**Built with Clarity on Stacks** 
